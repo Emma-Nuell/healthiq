@@ -1,0 +1,4 @@
+# Preserve assessor-supplied CSV bytes for SHA256SUMS.txt on every platform.
+/data/*.csv -text
+
+/backend/migrations/*.sql text eol=lf

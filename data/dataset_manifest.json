@@ -1,0 +1,19 @@
+{
+  "record_counts": {
+    "facilities": 30,
+    "source_patients": 1000,
+    "underlying_people": 950,
+    "potential_duplicate_aliases": 50,
+    "encounters": 8000,
+    "observations_raw": 32000,
+    "observations_valid": 31360,
+    "observations_invalid": 640,
+    "medication_dispenses": 4000,
+    "appointments": 2800
+  },
+  "reference_date": "2026-11-01",
+  "missing_optional_contact": 100,
+  "conflicting_alias_records": 30,
+  "deliberately_backfilled_observations": 3200,
+  "deliberately_overlapping_medication_dispenses": 600
+}

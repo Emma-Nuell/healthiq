@@ -1,0 +1,55 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "dist/http/server.js",
+  "engines": {
+    "node": ">=22.18.0 <23"
+  },
+  "scripts": {
+    "dev": "node --watch src/http/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --enable-source-maps dist/http/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test \"tests/unit/*.test.ts\"",
+    "test:integration": "node --test \"tests/integration/*.test.ts\"",
+    "migrate": "node src/db/migrate.ts",
+    "generate:data": "node src/data-generator/cli.ts",
+    "worker:imports": "node src/imports/worker.ts",
+    "worker:matches": "node src/matches/worker.ts",
+    "worker:refresh": "node src/refresh/worker.ts",
+    "import:sample": "node src/imports/submit-sample.ts",
+    "auth:bootstrap": "node src/auth/bootstrap.ts"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "body-parser": "^2.4.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "http": "^0.0.1-security",
+    "jsonwebtoken": "^9.0.3",
+    "mammoth": "^1.13.0",
+    "mongoose": "^9.13.0",
+    "mysql2": "^3.24.6",
+    "nanoid": "^6.0.2",
+    "nodemailer": "^10.6.1",
+    "paystack-node": "^0.3.0",
+    "qrcode": "^1.5.4",
+    "validator": "^13.15.35",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.19.3",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0"
+  }
+}

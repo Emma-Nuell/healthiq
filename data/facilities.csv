@@ -1,0 +1,31 @@
+facility_id,facility_name,region,facility_type
+F001,Synthetic Health Facility 01,Lagos,Primary
+F002,Synthetic Health Facility 02,Abuja,Secondary
+F003,Synthetic Health Facility 03,Kano,Tertiary
+F004,Synthetic Health Facility 04,Kaduna,Primary
+F005,Synthetic Health Facility 05,Enugu,Secondary
+F006,Synthetic Health Facility 06,Ibadan,Tertiary
+F007,Synthetic Health Facility 07,Benin City,Primary
+F008,Synthetic Health Facility 08,Port Harcourt,Secondary
+F009,Synthetic Health Facility 09,Ilorin,Tertiary
+F010,Synthetic Health Facility 10,Jos,Primary
+F011,Synthetic Health Facility 11,Lagos,Secondary
+F012,Synthetic Health Facility 12,Abuja,Tertiary
+F013,Synthetic Health Facility 13,Kano,Primary
+F014,Synthetic Health Facility 14,Kaduna,Secondary
+F015,Synthetic Health Facility 15,Enugu,Tertiary
+F016,Synthetic Health Facility 16,Ibadan,Primary
+F017,Synthetic Health Facility 17,Benin City,Secondary
+F018,Synthetic Health Facility 18,Port Harcourt,Tertiary
+F019,Synthetic Health Facility 19,Ilorin,Primary
+F020,Synthetic Health Facility 20,Jos,Secondary
+F021,Synthetic Health Facility 21,Lagos,Tertiary
+F022,Synthetic Health Facility 22,Abuja,Primary
+F023,Synthetic Health Facility 23,Kano,Secondary
+F024,Synthetic Health Facility 24,Kaduna,Tertiary
+F025,Synthetic Health Facility 25,Enugu,Primary
+F026,Synthetic Health Facility 26,Ibadan,Secondary
+F027,Synthetic Health Facility 27,Benin City,Tertiary
+F028,Synthetic Health Facility 28,Port Harcourt,Primary
+F029,Synthetic Health Facility 29,Ilorin,Secondary
+F030,Synthetic Health Facility 30,Jos,Tertiary

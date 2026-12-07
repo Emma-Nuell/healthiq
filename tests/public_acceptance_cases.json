@@ -1,0 +1,114 @@
+{
+  "reference_date": "2026-11-01",
+  "test_cases": [
+    {
+      "case_id": "DUP-001",
+      "type": "duplicate_match",
+      "source_patient_ids": [
+        "SP000001",
+        "SP000951"
+      ],
+      "expected": "Flag as high-priority possible duplicate for review; do not automatically merge."
+    },
+    {
+      "case_id": "DUP-002",
+      "type": "hard_negative",
+      "source_patient_ids": [
+        "SP000001",
+        "SP000002"
+      ],
+      "expected": "Do not automatically merge based on name similarity; date of birth differs substantially."
+    },
+    {
+      "case_id": "MED-001",
+      "type": "interval_union",
+      "medication_code": "SYN_MED_A",
+      "intervals": [
+        {
+          "start": "2025-01-01",
+          "days_supply": 30
+        },
+        {
+          "start": "2025-01-20",
+          "days_supply": 22
+        }
+      ],
+      "window_start": "2025-01-01",
+      "window_end": "2025-02-28",
+      "expected_unique_covered_days": 41
+    },
+    {
+      "case_id": "LAB-001",
+      "type": "latest_by_event_date",
+      "observations": [
+        {
+          "id": "T1",
+          "observed_at": "2025-03-20",
+          "value": 8.4,
+          "received_order": 1
+        },
+        {
+          "id": "T2",
+          "observed_at": "2025-01-10",
+          "value": 7.2,
+          "received_order": 2
+        },
+        {
+          "id": "T3",
+          "observed_at": "2025-02-15",
+          "value": 6.8,
+          "received_order": 3
+        }
+      ],
+      "expected_latest_id": "T1",
+      "expected_value": 8.4
+    },
+    {
+      "case_id": "LAB-002",
+      "type": "timestamp_tie",
+      "observations": [
+        {
+          "id": "O00000123",
+          "observed_at": "2025-03-20",
+          "value": 7.1
+        },
+        {
+          "id": "O00000124",
+          "observed_at": "2025-03-20",
+          "value": 7.5
+        }
+      ],
+      "expected_latest_id": "O00000124",
+      "rule": "When event dates match, choose lexicographically largest observation_id."
+    },
+    {
+      "case_id": "ING-001",
+      "type": "concurrent_idempotency",
+      "same_source_file_rows": 50000,
+      "simultaneous_submissions": 2,
+      "expected": "Exactly one logical import effect; duplicates prevented; retries do not create duplicates; final job states truthful."
+    },
+    {
+      "case_id": "VAL-001",
+      "type": "validation",
+      "row": {
+        "test_code": "HBA1C",
+        "value_numeric": "",
+        "unit": "%",
+        "observed_at": "2025-08-01"
+      },
+      "expected": "Reject row: MISSING_NUMERIC_VALUE"
+    },
+    {
+      "case_id": "VAL-002",
+      "type": "validation",
+      "row": {
+        "test_code": "CREAT",
+        "value_numeric": 1.2,
+        "unit": "mmHg",
+        "observed_at": "2025-08-01"
+      },
+      "expected": "Reject row: UNIT_NOT_ALLOWED_FOR_CODE"
+    }
+  ]
+}

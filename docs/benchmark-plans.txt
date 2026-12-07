@@ -1,0 +1,131 @@
+=== patients-facility ===
+SELECT p.patient_id FROM patients p
+      WHERE p.merged_into_patient_id IS NULL AND p.patient_id > ?
+        AND EXISTS (SELECT 1 FROM source_patients s WHERE s.patient_id = p.patient_id AND s.facility_id = ?)
+      ORDER BY p.patient_id LIMIT 51
+Parameters [0,"F001"]
+
+-> Limit: 51 row(s)  (actual time=169..169 rows=51 loops=1)
+    -> Sort: p.patient_id, limit input to 51 row(s) per chunk  (actual time=169..169 rows=51 loops=1)
+        -> Stream results  (cost=13002 rows=807) (actual time=4.26..168 rows=8333 loops=1)
+            -> Remove duplicate p rows using temporary table (weedout)  (cost=13002 rows=807) (actual time=4.25..166 rows=8333 loops=1)
+                -> Nested loop inner join  (cost=13002 rows=807) (actual time=4.25..159 rows=8333 loops=1)
+                    -> Filter: (s.patient_id > 0)  (cost=4141 rows=8067) (actual time=4.24..105 rows=8333 loops=1)
+                        -> Index lookup on s using uq_source_patients_facility_local (facility_id='F001')  (cost=4141 rows=16134) (actual time=4.23..105 rows=8333 loops=1)
+                    -> Filter: (p.merged_into_patient_id is null)  (cost=0.998 rows=0.1) (actual time=0.00626..0.00633 rows=1 loops=8333)
+                        -> Single-row index lookup on p using PRIMARY (patient_id=s.patient_id)  (cost=0.998 rows=1) (actual time=0.00614..0.00616 rows=1 loops=8333)
+
+
+=== timeline-observations ===
+SELECT o.observation_id, o.observed_at, o.value_numeric
+      FROM source_patients s JOIN encounters e USING (patient_source_id)
+      JOIN observations o  USING (encounter_id)
+      WHERE s.patient_id = ? ORDER BY o.observed_at DESC, o.observation_id DESC LIMIT 50
+Parameters [1]
+
+-> Limit: 50 row(s)  (actual time=2.67..2.67 rows=32 loops=1)
+    -> Sort: o.observed_at DESC, o.observation_id DESC, limit input to 50 row(s) per chunk  (actual time=2.66..2.67 rows=32 loops=1)
+        -> Stream results  (cost=32.2 rows=30.3) (actual time=0.777..2.64 rows=32 loops=1)
+            -> Nested loop inner join  (cost=32.2 rows=30.3) (actual time=0.774..2.62 rows=32 loops=1)
+                -> Nested loop inner join  (cost=2.73 rows=7.84) (actual time=0.745..0.749 rows=8 loops=1)
+                    -> Covering index lookup on s using fk_source_patients_patient (patient_id=1)  (cost=0.854 rows=1) (actual time=0.0113..0.0126 rows=1 loops=1)
+                    -> Covering index lookup on e using ix_encounters_source_date (patient_source_id=s.patient_source_id)  (cost=1.88 rows=7.84) (actual time=0.733..0.735 rows=8 loops=1)
+                -> Index lookup on o using ix_observations_encounter_date (encounter_id=e.encounter_id)  (cost=3.42 rows=3.87) (actual time=0.232..0.233 rows=4 loops=8)
+
+
+=== timeline-observations-ignore-index ===
+SELECT o.observation_id, o.observed_at, o.value_numeric
+      FROM source_patients s JOIN encounters e USING (patient_source_id)
+      JOIN observations o IGNORE INDEX (ix_observations_encounter_date) USING (encounter_id)
+      WHERE s.patient_id = ? ORDER BY o.observed_at DESC, o.observation_id DESC LIMIT 50
+Parameters [1]
+
+-> Limit: 50 row(s)  (actual time=5975..5975 rows=32 loops=1)
+    -> Sort: o.observed_at DESC, o.observation_id DESC, limit input to 50 row(s) per chunk  (actual time=5975..5975 rows=32 loops=1)
+        -> Stream results  (cost=6e+6 rows=30.3) (actual time=0.927..5975 rows=32 loops=1)
+            -> Inner hash join (o.encounter_id = e.encounter_id)  (cost=6e+6 rows=30.3) (actual time=0.459..5974 rows=32 loops=1)
+                -> Table scan on o  (cost=4375 rows=7.61e+6) (actual time=0.392..4983 rows=7.84e+6 loops=1)
+                -> Hash
+                    -> Nested loop inner join  (cost=2.73 rows=7.84) (actual time=0.0291..0.0333 rows=8 loops=1)
+                        -> Covering index lookup on s using fk_source_patients_patient (patient_id=1)  (cost=0.854 rows=1) (actual time=0.0164..0.017 rows=1 loops=1)
+                        -> Covering index lookup on e using ix_encounters_source_date (patient_source_id=s.patient_source_id)  (cost=1.88 rows=7.84) (actual time=0.0122..0.015 rows=8 loops=1)
+
+
+=== cohort-selection ===
+SELECT p.patient_id, display.first_name, display.last_name, display.date_of_birth
+      FROM patients p LEFT JOIN source_patients display ON display.patient_source_id = (
+        SELECT s.patient_source_id FROM source_patients s WHERE s.patient_id = p.patient_id
+        ORDER BY s.patient_source_id LIMIT 1
+      )
+      WHERE p.merged_into_patient_id IS NULL AND (COALESCE((display.date_of_birth <= ?
+        AND TIMESTAMPDIFF(YEAR, display.date_of_birth, CAST(? AS DATE)) >= ?), FALSE) AND COALESCE((
+      SELECT o.value_numeric
+      FROM source_patients s
+      JOIN encounters e ON e.patient_source_id = s.patient_source_id
+      JOIN observations o ON o.encounter_id = e.encounter_id
+      WHERE s.patient_id = p.patient_id AND o.test_code = ? AND o.observed_at BETWEEN ? AND ?
+      ORDER BY o.observed_at DESC, o.observation_id DESC
+      LIMIT 1
+    ) >= ?, FALSE))
+Parameters ["2026-11-01","2026-11-01",18,"HBA1C","2025-01-01","2025-01-31",8]
+
+-> Filter: (0 <> coalesce(((display.date_of_birth <= DATE'2026-11-01') and (timestampdiff(YEAR,display.date_of_birth,<cache>(cast('2026-11-01' as date))) >= 18)),false))  (cost=89868 rows=125028) (actual time=6.62..26829 rows=12443 loops=1)
+    -> Nested loop left join  (cost=89868 rows=125028) (actual time=6.61..26803 rows=13612 loops=1)
+        -> Filter: ((p.merged_into_patient_id is null) and (0 <> coalesce(((select #3) >= 8),false)))  (cost=12755 rows=125028) (actual time=6.28..26329 rows=13612 loops=1)
+            -> Covering index lookup on p using fk_patients_merged_into (merged_into_patient_id=NULL)  (cost=12755 rows=125028) (actual time=0.872..133 rows=250000 loops=1)
+            -> Select #3 (subquery in condition; dependent)
+                -> Limit: 1 row(s)  (actual time=0.103..0.103 rows=0.117 loops=250000)
+                    -> Sort: o.observed_at DESC, o.observation_id DESC, limit input to 1 row(s) per chunk  (actual time=0.103..0.103 rows=0.117 loops=250000)
+                        -> Stream results  (cost=30.3 rows=0.392) (actual time=0.0959..0.102 rows=0.157 loops=250000)
+                            -> Nested loop inner join  (cost=30.3 rows=0.392) (actual time=0.0955..0.101 rows=0.157 loops=250000)
+                                -> Nested loop inner join  (cost=2.94 rows=7.84) (actual time=0.0138..0.0161 rows=8 loops=250000)
+                                    -> Covering index lookup on s using fk_source_patients_patient (patient_id=p.patient_id)  (cost=0.947 rows=1) (actual time=0.00306..0.00356 rows=1 loops=250000)
+                                    -> Covering index lookup on e using ix_encounters_source_date (patient_source_id=s.patient_source_id)  (cost=1.99 rows=7.84) (actual time=0.0105..0.012 rows=8 loops=250000)
+                                -> Filter: (o.test_code = 'HBA1C')  (cost=3.1 rows=0.05) (actual time=0.0105..0.0105 rows=0.0196 loops=2e+6)
+                                    -> Index lookup on o using ix_observations_encounter_date (encounter_id=e.encounter_id), with index condition: (o.observed_at between '2025-01-01' and '2025-01-31')  (cost=3.1 rows=3.87) (actual time=0.0104..0.0104 rows=0.117 loops=2e+6)
+        -> Filter: (display.patient_source_id = (select #2))  (cost=0.517 rows=1) (actual time=0.0343..0.0344 rows=1 loops=13612)
+            -> Single-row index lookup on display using PRIMARY (patient_source_id=(select #2))  (cost=0.517 rows=1) (actual time=0.0297..0.0298 rows=1 loops=13612)
+            -> Select #2 (subquery in condition; dependent)
+                -> Limit: 1 row(s)  (cost=0.947 rows=1) (actual time=0.00457..0.00459 rows=1 loops=40836)
+                    -> Sort: s.patient_source_id, limit input to 1 row(s) per chunk  (cost=0.947 rows=1) (actual time=0.00444..0.00444 rows=1 loops=40836)
+                        -> Covering index lookup on s using fk_source_patients_patient (patient_id=p.patient_id)  (cost=0.947 rows=1) (actual time=0.00288..0.00326 rows=1 loops=40836)
+
+
+=== cohort-selection-candidate-index ===
+SELECT p.patient_id, display.first_name, display.last_name, display.date_of_birth
+      FROM patients p LEFT JOIN source_patients display ON display.patient_source_id = (
+        SELECT s.patient_source_id FROM source_patients s WHERE s.patient_id = p.patient_id
+        ORDER BY s.patient_source_id LIMIT 1
+      )
+      WHERE p.merged_into_patient_id IS NULL AND (COALESCE((display.date_of_birth <= ?
+        AND TIMESTAMPDIFF(YEAR, display.date_of_birth, CAST(? AS DATE)) >= ?), FALSE) AND COALESCE((
+      SELECT o.value_numeric
+      FROM source_patients s
+      JOIN encounters e ON e.patient_source_id = s.patient_source_id
+      JOIN observations o ON o.encounter_id = e.encounter_id
+      WHERE s.patient_id = p.patient_id AND o.test_code = ? AND o.observed_at BETWEEN ? AND ?
+      ORDER BY o.observed_at DESC, o.observation_id DESC
+      LIMIT 1
+    ) >= ?, FALSE))
+Parameters ["2026-11-01","2026-11-01",18,"HBA1C","2025-01-01","2025-01-31",8]
+
+-> Filter: (0 <> coalesce(((display.date_of_birth <= DATE'2026-11-01') and (timestampdiff(YEAR,display.date_of_birth,<cache>(cast('2026-11-01' as date))) >= 18)),false))  (cost=150240 rows=125028) (actual time=7.73..23192 rows=12443 loops=1)
+    -> Nested loop left join  (cost=150240 rows=125028) (actual time=7.72..23163 rows=13612 loops=1)
+        -> Filter: ((p.merged_into_patient_id is null) and (0 <> coalesce(((select #3) >= 8),false)))  (cost=12762 rows=125028) (actual time=6.92..22699 rows=13612 loops=1)
+            -> Covering index lookup on p using fk_patients_merged_into (merged_into_patient_id=NULL)  (cost=12762 rows=125028) (actual time=0.889..146 rows=250000 loops=1)
+            -> Select #3 (subquery in condition; dependent)
+                -> Limit: 1 row(s)  (actual time=0.0887..0.0887 rows=0.117 loops=250000)
+                    -> Sort: o.observed_at DESC, o.observation_id DESC, limit input to 1 row(s) per chunk  (actual time=0.0885..0.0885 rows=0.117 loops=250000)
+                        -> Stream results  (cost=21.9 rows=9.8) (actual time=0.0817..0.0869 rows=0.157 loops=250000)
+                            -> Nested loop inner join  (cost=21.9 rows=9.8) (actual time=0.0813..0.0864 rows=0.157 loops=250000)
+                                -> Nested loop inner join  (cost=3.31 rows=7.84) (actual time=0.0167..0.019 rows=8 loops=250000)
+                                    -> Covering index lookup on s using fk_source_patients_patient (patient_id=p.patient_id)  (cost=1.1 rows=1) (actual time=0.00301..0.00351 rows=1 loops=250000)
+                                    -> Covering index lookup on e using ix_encounters_source_date (patient_source_id=s.patient_source_id)  (cost=2.21 rows=7.84) (actual time=0.0135..0.015 rows=8 loops=250000)
+                                -> Index lookup on o using ix_benchmark_observations_encounter_code_date (encounter_id=e.encounter_id, test_code='HBA1C'), with index condition: (o.observed_at between '2025-01-01' and '2025-01-31')  (cost=1.25 rows=1.25) (actual time=0.00827..0.0083 rows=0.0196 loops=2e+6)
+        -> Filter: (display.patient_source_id = (select #2))  (cost=1 rows=1) (actual time=0.0333..0.0334 rows=1 loops=13612)
+            -> Single-row index lookup on display using PRIMARY (patient_source_id=(select #2))  (cost=1 rows=1) (actual time=0.0285..0.0286 rows=1 loops=13612)
+            -> Select #2 (subquery in condition; dependent)
+                -> Limit: 1 row(s)  (cost=1.1 rows=1) (actual time=0.00532..0.00535 rows=1 loops=40836)
+                    -> Sort: s.patient_source_id, limit input to 1 row(s) per chunk  (cost=1.1 rows=1) (actual time=0.00518..0.00518 rows=1 loops=40836)
+                        -> Covering index lookup on s using fk_source_patients_patient (patient_id=p.patient_id)  (cost=1.1 rows=1) (actual time=0.00333..0.00372 rows=1 loops=40836)
+
