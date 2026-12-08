@@ -1,7 +1,9 @@
 node_modules/
 dist/
 dist-ssr/
-coverage/
+/coverage/
+/backend/coverage/
+/frontend/coverage/
 *.log
 *.tsbuildinfo
 
@@ -15,4 +17,17 @@ coverage/
 /uploads/
 /backend/uploads/
 /mysql-data/
+
+# Personal study material
+/docs/healthiq-walkthrough.md
+/docs/learning/
+
+# Unused starter files
+/backend/middlewares/
+/frontend/README.md
+/frontend/src/assets/hero.png
+/frontend/src/assets/react.svg
+/frontend/src/assets/vite.svg
+/frontend/public/favicon.svg
+/frontend/public/icons.svg
 
